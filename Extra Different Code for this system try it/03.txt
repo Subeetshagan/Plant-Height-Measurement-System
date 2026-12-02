@@ -1,0 +1,89 @@
+
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+const int TRIG_PIN = 9;
+const int ECHO_PIN = 10;
+
+// Sensor measurement settings
+const float SENSOR_HEIGHT = 30.0;
+const float MAX_PLANT_DISTANCE = 5.0;
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+float plantHeight = 0;
+
+void setup() {
+
+  Serial.begin(9600);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+
+  lcd.init();
+  lcd.backlight();
+
+  lcd.setCursor(0, 0);
+  lcd.print("Plant Height");
+  lcd.setCursor(0, 1);
+  lcd.print("Measurement");
+
+  delay(2000);
+  lcd.clear();
+}
+
+void loop() {
+
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+
+  if (duration == 0) {
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("Sensor Error");
+
+    Serial.println("Sensor Error");
+
+    delay(1000);
+    return;
+  }
+
+  float distance = duration * 0.0343 / 2.0;
+
+  // Calculate plant height
+  plantHeight = SENSOR_HEIGHT - distance;
+
+  // Set minimum height
+  if (plantHeight < 0) {
+    plantHeight = 0;
+  }
+
+  // Set maximum height
+  if (distance < MAX_PLANT_DISTANCE) {
+    plantHeight = SENSOR_HEIGHT - MAX_PLANT_DISTANCE;
+  }
+
+  // LCD Display
+  lcd.clear();
+
+  lcd.setCursor(0, 0);
+  lcd.print("Plant Height:");
+
+  lcd.setCursor(0, 1);
+  lcd.print(plantHeight, 1);
+  lcd.print(" cm");
+
+  // Serial Monitor
+  Serial.print("Plant Height: ");
+  Serial.print(plantHeight, 1);
+  Serial.println(" cm");
+
+  delay(2000);
+}
